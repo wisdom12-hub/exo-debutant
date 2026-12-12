@@ -7,6 +7,21 @@
   const resetPanel = document.querySelector("#admin-reset-panel");
   const resetForm = document.querySelector("#admin-password-reset-form");
   const resetFeedback = document.querySelector("#admin-reset-feedback");
+  const offlineLoginPanel = document.querySelector("#admin-offline-login-panel");
+  const offlineLoginForm = document.querySelector("#admin-offline-login-form");
+  const offlineLoginFeedback = document.querySelector(
+    "#admin-offline-login-feedback",
+  );
+  const offlineOpenButton = document.querySelector("#admin-offline-open");
+  const onlineReturnButton = document.querySelector("#admin-online-return");
+  const offlineTools = document.querySelector("#admin-offline-tools");
+  const offlineDescription = document.querySelector("#admin-offline-description");
+  const offlineSetupForm = document.querySelector("#admin-offline-setup-form");
+  const offlineActions = document.querySelector("#admin-offline-actions");
+  const offlineSyncButton = document.querySelector("#admin-offline-sync");
+  const offlineDeleteButton = document.querySelector("#admin-offline-delete");
+  const offlineFeedback = document.querySelector("#admin-offline-feedback");
+  const offlineApi = window.AdminOffline;
   const recoveryParams = new URLSearchParams(location.hash.slice(1));
   const recoveryQueryParams = new URLSearchParams(location.search);
   const recoveryToken =
@@ -24,6 +39,10 @@
   const orderList = document.querySelector("#admin-orders");
   const dashboardFeedback = document.querySelector("#admin-feedback");
   const sessionKey = "atelier-admin-session";
+  let offlineMode = false;
+  let offlineContext = null;
+  let offlineData = null;
+  let serverOrders = [];
   const activityNames = {
     serigraphie: "Sérigraphie",
     impression: "Impression",
@@ -105,8 +124,123 @@
 
   function showDashboard() {
     loginPanel.hidden = true;
+    offlineLoginPanel.hidden = true;
     dashboard.hidden = false;
+    offlineMode = false;
     loadOrders();
+  }
+
+  function renderOrders(orders) {
+    orderList.replaceChildren();
+    if (!orders.length) {
+      const empty = document.createElement("p");
+      empty.className = "admin-empty";
+      empty.textContent = "Aucune demande pour le moment.";
+      orderList.append(empty);
+      return;
+    }
+    orders.forEach((order) => orderList.append(makeOrderCard(order)));
+  }
+
+  const offlineFields = [
+    "status",
+    "quote_amount",
+    "admin_notes",
+    "deposit_paid",
+  ];
+
+  function offlineValues(order) {
+    return Object.fromEntries(
+      offlineFields.map((field) => [field, order[field] ?? null]),
+    );
+  }
+
+  function valuesMatch(field, left, right) {
+    if (field === "quote_amount") {
+      const leftValue = left === "" || left == null ? null : Number(left);
+      const rightValue = right === "" || right == null ? null : Number(right);
+      return leftValue === rightValue;
+    }
+    if (field === "admin_notes") return (left || null) === (right || null);
+    if (field === "deposit_paid") return Boolean(left) === Boolean(right);
+    return left === right;
+  }
+
+  function conflictFields(serverOrder, pending) {
+    return Object.keys(pending.patch).filter(
+      (field) =>
+        !valuesMatch(field, serverOrder[field], pending.base[field]) &&
+        !valuesMatch(field, serverOrder[field], pending.patch[field]),
+    );
+  }
+
+  function patchIsApplied(serverOrder, pending) {
+    return Object.keys(pending.patch).every((field) =>
+      valuesMatch(field, serverOrder[field], pending.patch[field]),
+    );
+  }
+
+  function postgrestEquals(value) {
+    const escaped = String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    return `eq."${escaped}"`;
+  }
+
+  function orderMatchPath(orderId, expectedValues) {
+    const filters = new URLSearchParams({ id: `eq.${orderId}` });
+    Object.entries(expectedValues).forEach(([field, value]) => {
+      filters.set(
+        field,
+        value == null ? "is.null" : postgrestEquals(value),
+      );
+    });
+    return `/rest/v1/orders?${filters.toString()}`;
+  }
+
+  function overlayPendingUpdates(orders) {
+    const updates = offlineData?.pendingUpdates || {};
+    const merged = orders.map((order) => {
+      const pending = updates[order.id];
+      return pending ? { ...order, ...pending.patch } : order;
+    });
+    const serverIds = new Set(orders.map((order) => order.id));
+    for (const [orderId, pending] of Object.entries(updates)) {
+      if (!serverIds.has(orderId) && pending.conflict?.server === null) {
+        const cached = offlineData.orders.find((order) => order.id === orderId);
+        if (cached) merged.push({ ...cached, ...pending.patch });
+      }
+    }
+    return merged;
+  }
+
+  async function refreshOfflineAccessButton() {
+    try {
+      offlineOpenButton.hidden = !(await offlineApi.hasCache());
+    } catch (error) {
+      offlineOpenButton.hidden = true;
+      setMessage(
+        loginFeedback,
+        "Le stockage hors ligne n’est pas disponible dans ce navigateur.",
+        true,
+      );
+    }
+  }
+
+  async function prepareOfflineTools(orders) {
+    offlineTools.hidden = false;
+    offlineSetupForm.hidden = false;
+    offlineActions.hidden = true;
+    const hasCache = await offlineApi.hasCache();
+    offlineOpenButton.hidden = !hasCache;
+    offlineDescription.textContent = hasCache
+      ? "Une copie chiffrée existe sur cet appareil. Saisis sa phrase secrète pour la déverrouiller et synchroniser les changements en attente."
+      : `Crée une phrase secrète distincte de ton mot de passe Supabase pour chiffrer ${orders.length} demande(s) sur cet appareil.`;
+  }
+
+  async function saveOfflineData() {
+    if (offlineContext && offlineData) {
+      offlineData.updatedAt = new Date().toISOString();
+      await offlineApi.save(offlineContext, offlineData);
+    }
   }
 
   function formatDate(value) {
@@ -158,6 +292,44 @@
       `Projet : ${order.project_details}`,
     ];
     details.textContent = attributes.join(" · ");
+
+    const pending = offlineData?.pendingUpdates?.[order.id];
+    let conflictBox = null;
+    if (pending?.conflict) {
+      conflictBox = document.createElement("div");
+      conflictBox.className = "admin-conflict";
+      const message = document.createElement("p");
+      message.textContent = pending.conflict.server
+        ? `Cette demande a aussi changé en ligne (${pending.conflict.fields.join(", ")}). Choisis quelle version conserver.`
+        : "Cette demande n’existe plus en ligne. Tu peux supprimer sa copie locale.";
+      const actions = document.createElement("div");
+      actions.className = "admin-conflict-actions";
+      const keepLocal = document.createElement("button");
+      keepLocal.type = "button";
+      keepLocal.className = "filter-button";
+      keepLocal.textContent = "Garder mes changements";
+      keepLocal.disabled = !pending.conflict.server;
+      keepLocal.addEventListener("click", () =>
+        resolveOfflineConflict(order.id, true),
+      );
+      const keepServer = document.createElement("button");
+      keepServer.type = "button";
+      keepServer.className = "filter-button";
+      keepServer.textContent = pending.conflict.server
+        ? "Garder la version en ligne"
+        : "Supprimer la copie locale";
+      keepServer.addEventListener("click", () =>
+        resolveOfflineConflict(order.id, false),
+      );
+      actions.append(keepLocal, keepServer);
+      conflictBox.append(message, actions);
+    } else if (pending) {
+      conflictBox = document.createElement("div");
+      conflictBox.className = "admin-conflict";
+      const message = document.createElement("p");
+      message.textContent = "Modifications hors ligne en attente de synchronisation.";
+      conflictBox.append(message);
+    }
 
     const updateForm = document.createElement("form");
     updateForm.className = "admin-order-update";
@@ -215,6 +387,27 @@
           admin_notes: notesInput.value.trim() || null,
           deposit_paid: depositCheckbox.checked,
         };
+        if (offlineMode) {
+          const currentPending = offlineData.pendingUpdates[order.id];
+          offlineData.pendingUpdates[order.id] = {
+            base: currentPending?.base || offlineValues(order),
+            patch: body,
+            conflict: null,
+          };
+          offlineData.orders = offlineData.orders.map((cachedOrder) =>
+            cachedOrder.id === order.id
+              ? { ...cachedOrder, ...body }
+              : cachedOrder,
+          );
+          await saveOfflineData();
+          renderOrders(offlineData.orders);
+          setMessage(
+            dashboardFeedback,
+            "Changements enregistrés sur cet appareil; ils seront synchronisés en ligne plus tard.",
+            false,
+          );
+          return;
+        }
         await api(
           `/rest/v1/orders?id=eq.${encodeURIComponent(order.id)}`,
           {
@@ -236,38 +429,485 @@
       }
     });
 
-    article.append(head, details, updateForm);
+    article.append(head, details);
+    if (conflictBox) article.append(conflictBox);
+    article.append(updateForm);
     return article;
   }
 
+  async function synchronizePendingUpdates(serverOrders) {
+    const session = getSession();
+    if (!session) {
+      throw new Error("Connecte-toi à Supabase pour synchroniser les changements.");
+    }
+
+    let synced = 0;
+    for (const [orderId, pending] of Object.entries(
+      offlineData.pendingUpdates,
+    )) {
+      if (pending.conflict) continue;
+      const current = serverOrders.find((order) => order.id === orderId);
+      if (!current) {
+        pending.conflict = { server: null, fields: [] };
+        continue;
+      }
+      const conflicts = conflictFields(current, pending);
+      if (conflicts.length) {
+        pending.conflict = { server: current, fields: conflicts };
+        continue;
+      }
+      const fieldsToApply = Object.keys(pending.patch).filter(
+        (field) => !valuesMatch(field, current[field], pending.patch[field]),
+      );
+      if (!fieldsToApply.length) {
+        delete offlineData.pendingUpdates[orderId];
+        synced += 1;
+        continue;
+      }
+      const body = Object.fromEntries(
+        fieldsToApply.map((field) => [field, pending.patch[field]]),
+      );
+      const expected = Object.fromEntries(
+        fieldsToApply.map((field) => [field, pending.base[field]]),
+      );
+      const updated = await api(
+        orderMatchPath(orderId, expected),
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Prefer: "return=representation",
+          },
+          body: JSON.stringify(body),
+        },
+        session.access_token,
+      );
+      if (!updated.length) {
+        const latest = await api(
+          `/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=*`,
+          {},
+          session.access_token,
+        );
+        if (!latest.length) {
+          pending.conflict = { server: null, fields: [] };
+        } else {
+          const latestConflicts = conflictFields(latest[0], pending);
+          if (patchIsApplied(latest[0], pending)) {
+            Object.assign(current, latest[0]);
+            delete offlineData.pendingUpdates[orderId];
+            synced += 1;
+          } else {
+            pending.conflict = {
+              server: latest[0],
+              fields:
+                latestConflicts.length > 0
+                  ? latestConflicts
+                  : Object.keys(pending.patch).filter(
+                      (field) =>
+                        !valuesMatch(
+                          field,
+                          latest[0][field],
+                          pending.patch[field],
+                        ),
+                    ),
+            };
+          }
+        }
+        continue;
+      }
+      Object.assign(current, updated[0]);
+      delete offlineData.pendingUpdates[orderId];
+      synced += 1;
+    }
+
+    offlineData.orders = overlayPendingUpdates(serverOrders);
+    await saveOfflineData();
+    return {
+      orders: offlineData.orders,
+      synced,
+      conflicts: Object.values(offlineData.pendingUpdates).filter(
+        (pending) => pending.conflict,
+      ).length,
+    };
+  }
+
+  async function resolveOfflineConflict(orderId, keepLocal) {
+    const pending = offlineData?.pendingUpdates?.[orderId];
+    if (!pending?.conflict) return;
+    const serverOrder = pending.conflict.server;
+    try {
+      if (keepLocal) {
+        if (!serverOrder) {
+          throw new Error("Cette demande a été supprimée en ligne.");
+        }
+        const session = getSession();
+        if (!session) {
+          loginPanel.hidden = false;
+          setMessage(
+            loginFeedback,
+            "Connecte-toi à Supabase pour résoudre ce conflit.",
+            true,
+          );
+          return;
+        }
+        const fieldsToApply = Object.keys(pending.patch).filter(
+          (field) =>
+            !valuesMatch(
+              field,
+              serverOrder[field],
+              pending.patch[field],
+            ),
+        );
+        if (fieldsToApply.length) {
+          const expected = Object.fromEntries(
+            fieldsToApply.map((field) => [field, serverOrder[field] ?? null]),
+          );
+          const body = Object.fromEntries(
+            fieldsToApply.map((field) => [field, pending.patch[field]]),
+          );
+          const updated = await api(
+            orderMatchPath(orderId, expected),
+            {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                Prefer: "return=representation",
+              },
+              body: JSON.stringify(body),
+            },
+            session.access_token,
+          );
+          if (!updated.length) {
+            const latest = await api(
+              `/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=*`,
+              {},
+              session.access_token,
+            );
+            if (!latest.length) {
+              pending.conflict = { server: null, fields: [] };
+            } else {
+              const conflicts = conflictFields(latest[0], pending);
+              if (patchIsApplied(latest[0], pending)) {
+                offlineData.orders = offlineData.orders.map((order) =>
+                  order.id === orderId ? latest[0] : order,
+                );
+                delete offlineData.pendingUpdates[orderId];
+              } else {
+                pending.conflict = {
+                  server: latest[0],
+                  fields:
+                    conflicts.length > 0
+                      ? conflicts
+                      : Object.keys(pending.patch).filter(
+                          (field) =>
+                            !valuesMatch(
+                              field,
+                              latest[0][field],
+                              pending.patch[field],
+                            ),
+                        ),
+                };
+              }
+            }
+            const conflictRemains = Boolean(
+              offlineData.pendingUpdates[orderId],
+            );
+            await saveOfflineData();
+            await loadOrders();
+            setMessage(
+              offlineFeedback,
+              conflictRemains
+                ? "Cette demande a encore changé en ligne. Vérifie le conflit avant de réessayer."
+                : "Les changements étaient déjà enregistrés en ligne.",
+              conflictRemains,
+            );
+            return;
+          }
+        }
+      } else if (serverOrder) {
+        offlineData.orders = offlineData.orders.map((order) =>
+          order.id === orderId ? serverOrder : order,
+        );
+      } else {
+        offlineData.orders = offlineData.orders.filter(
+          (order) => order.id !== orderId,
+        );
+      }
+      delete offlineData.pendingUpdates[orderId];
+      await saveOfflineData();
+      await loadOrders();
+      setMessage(
+        offlineFeedback,
+        keepLocal
+          ? "Tes changements ont été appliqués à la version en ligne."
+          : "La version en ligne a été conservée.",
+        false,
+      );
+    } catch (error) {
+      setMessage(offlineFeedback, error.message, true);
+    }
+  }
+
   async function loadOrders() {
+    if (offlineMode) {
+      renderOrders(offlineData.orders);
+      setMessage(
+        dashboardFeedback,
+        "Mode hors ligne : les changements restent sur cet appareil jusqu’à leur synchronisation.",
+        false,
+      );
+      return;
+    }
     setMessage(dashboardFeedback, "Chargement des demandes…", false);
     orderList.replaceChildren();
     try {
       const session = getSession();
+      if (!session) {
+        throw new Error("Connecte-toi à Supabase pour charger les demandes.");
+      }
       const orders = await api(
         "/rest/v1/orders?select=*&order=created_at.desc",
         {},
         session.access_token,
       );
-      if (!orders.length) {
-        const empty = document.createElement("p");
-        empty.className = "admin-empty";
-        empty.textContent = "Aucune demande pour le moment.";
-        orderList.append(empty);
+      serverOrders = orders;
+      if (offlineContext && offlineData) {
+        const result = await synchronizePendingUpdates(orders);
+        renderOrders(result.orders);
+        if (result.synced || result.conflicts) {
+          setMessage(
+            dashboardFeedback,
+            `Synchronisation : ${result.synced} changement(s) appliqué(s), ${result.conflicts} conflit(s) à vérifier.`,
+            result.conflicts > 0,
+          );
+        } else {
+          setMessage(dashboardFeedback, "", false);
+        }
+        offlineDescription.textContent =
+          `Copie chiffrée à jour sur cet appareil (${offlineData.orders.length} demande(s)).`;
+        offlineTools.hidden = false;
+        offlineSetupForm.hidden = true;
+        offlineActions.hidden = false;
       } else {
-        orders.forEach((order) => orderList.append(makeOrderCard(order)));
+        renderOrders(orders);
+        try {
+          await prepareOfflineTools(orders);
+        } catch (error) {
+          offlineTools.hidden = false;
+          offlineSetupForm.hidden = true;
+          setMessage(offlineFeedback, error.message, true);
+        }
+        setMessage(dashboardFeedback, "", false);
       }
-      setMessage(dashboardFeedback, "", false);
     } catch (error) {
-      setMessage(dashboardFeedback, error.message, true);
+      if (
+        offlineContext &&
+        (error.message.startsWith("Impossible de joindre Supabase") ||
+          error.message.startsWith("Connecte-toi à Supabase") ||
+          error.message.includes("(401)") ||
+          error.message.includes("(403)"))
+      ) {
+        offlineMode = true;
+        renderOrders(offlineData.orders);
+        setMessage(
+          dashboardFeedback,
+          "Supabase est inaccessible. La copie locale reste disponible; synchronise quand la connexion revient.",
+          true,
+        );
+      } else {
+        setMessage(dashboardFeedback, error.message, true);
+      }
       if (error.message.includes("(401)") || error.message.includes("(403)")) {
         sessionStorage.removeItem(sessionKey);
         loginPanel.hidden = false;
-        dashboard.hidden = true;
+        if (!offlineContext) dashboard.hidden = true;
       }
     }
   }
+
+  offlineOpenButton.addEventListener("click", () => {
+    loginPanel.hidden = true;
+    offlineLoginPanel.hidden = false;
+    setMessage(offlineLoginFeedback, "", false);
+  });
+
+  onlineReturnButton.addEventListener("click", () => {
+    offlineLoginPanel.hidden = true;
+    loginPanel.hidden = false;
+  });
+
+  offlineLoginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    setMessage(offlineLoginFeedback, "", false);
+    const submit = offlineLoginForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      const email = offlineLoginForm.elements.namedItem("email").value.trim();
+      const passphrase = offlineLoginForm.elements.namedItem("passphrase").value;
+      const context = await offlineApi.unlock(email, passphrase);
+      if (!Array.isArray(context.data.orders)) {
+        throw new Error("La copie hors ligne ne contient pas de demandes valides.");
+      }
+      if (
+        !context.data.pendingUpdates ||
+        typeof context.data.pendingUpdates !== "object"
+      ) {
+        context.data.pendingUpdates = {};
+      }
+      offlineContext = context;
+      offlineData = context.data;
+      offlineMode = true;
+      offlineLoginForm.reset();
+      offlineLoginPanel.hidden = true;
+      loginPanel.hidden = true;
+      dashboard.hidden = false;
+      offlineTools.hidden = false;
+      offlineSetupForm.hidden = true;
+      offlineActions.hidden = false;
+      offlineDescription.textContent =
+        `Copie hors ligne déverrouillée (${offlineData.orders.length} demande(s)).`;
+      renderOrders(offlineData.orders);
+      setMessage(
+        dashboardFeedback,
+        "Mode hors ligne : les changements seront chiffrés sur cet appareil puis synchronisés après reconnexion.",
+        false,
+      );
+      setMessage(offlineFeedback, "", false);
+    } catch (error) {
+      setMessage(offlineLoginFeedback, error.message, true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  offlineSetupForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    setMessage(offlineFeedback, "", false);
+    const passphrase = offlineSetupForm.elements.namedItem("passphrase").value;
+    const confirmation = offlineSetupForm.elements.namedItem(
+      "passphrase_confirmation",
+    ).value;
+    if (passphrase !== confirmation) {
+      setMessage(offlineFeedback, "Les phrases secrètes ne correspondent pas.", true);
+      return;
+    }
+    const session = getSession();
+    if (!session) {
+      setMessage(
+        offlineFeedback,
+        "Connecte-toi à Supabase avant de créer ou mettre à jour la copie hors ligne.",
+        true,
+      );
+      return;
+    }
+
+    const submit = offlineSetupForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      if (await offlineApi.hasCache()) {
+        offlineContext = await offlineApi.unlock(session.email, passphrase);
+        offlineData = offlineContext.data;
+        if (!Array.isArray(offlineData.orders)) {
+          throw new Error("La copie hors ligne ne contient pas de demandes valides.");
+        }
+        if (
+          !offlineData.pendingUpdates ||
+          typeof offlineData.pendingUpdates !== "object"
+        ) {
+          offlineData.pendingUpdates = {};
+        }
+        const result = await synchronizePendingUpdates(serverOrders);
+        renderOrders(result.orders);
+        setMessage(
+          dashboardFeedback,
+          `Synchronisation : ${result.synced} changement(s) appliqué(s), ${result.conflicts} conflit(s) à vérifier.`,
+          result.conflicts > 0,
+        );
+      } else {
+        offlineData = {
+          email: session.email.toLowerCase(),
+          orders: serverOrders,
+          pendingUpdates: {},
+          updatedAt: new Date().toISOString(),
+        };
+        offlineContext = await offlineApi.create(
+          session.email,
+          passphrase,
+          serverOrders,
+        );
+        await saveOfflineData();
+        renderOrders(serverOrders);
+        setMessage(
+          dashboardFeedback,
+          "Copie hors ligne chiffrée enregistrée sur cet appareil.",
+          false,
+        );
+      }
+      offlineSetupForm.reset();
+      offlineSetupForm.hidden = true;
+      offlineActions.hidden = false;
+      offlineTools.hidden = false;
+      offlineOpenButton.hidden = false;
+      offlineDescription.textContent =
+        `Copie chiffrée à jour sur cet appareil (${offlineData.orders.length} demande(s)).`;
+      setMessage(offlineFeedback, "", false);
+    } catch (error) {
+      setMessage(offlineFeedback, error.message, true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  offlineSyncButton.addEventListener("click", async () => {
+    setMessage(offlineFeedback, "", false);
+    if (!offlineContext || !offlineData) {
+      setMessage(
+        offlineFeedback,
+        "Connecte-toi en ligne puis déverrouille la copie chiffrée pour synchroniser.",
+        true,
+      );
+      return;
+    }
+    if (!getSession()) {
+      loginPanel.hidden = false;
+      setMessage(
+        loginFeedback,
+        "Connecte-toi à Supabase pour envoyer les changements en attente.",
+        true,
+      );
+      return;
+    }
+    offlineMode = false;
+    await loadOrders();
+  });
+
+  offlineDeleteButton.addEventListener("click", async () => {
+    if (
+      !window.confirm(
+        "Supprimer la copie chiffrée et tous les changements hors ligne de cet appareil ?",
+      )
+    ) {
+      return;
+    }
+    try {
+      await offlineApi.delete();
+      offlineContext = null;
+      offlineData = null;
+      offlineMode = false;
+      offlineOpenButton.hidden = true;
+      offlineTools.hidden = true;
+      if (getSession()) {
+        await loadOrders();
+        setMessage(offlineFeedback, "Copie locale supprimée.", false);
+      } else {
+        dashboard.hidden = true;
+        loginPanel.hidden = false;
+        setMessage(loginFeedback, "Copie locale supprimée.", false);
+      }
+    } catch (error) {
+      setMessage(offlineFeedback, error.message, true);
+    }
+  });
 
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -394,9 +1034,15 @@
     .addEventListener("click", loadOrders);
   document.querySelector("#admin-logout").addEventListener("click", () => {
     sessionStorage.removeItem(sessionKey);
+    offlineMode = false;
+    offlineContext = null;
+    offlineData = null;
     dashboard.hidden = true;
+    offlineTools.hidden = true;
+    offlineLoginPanel.hidden = true;
     loginPanel.hidden = false;
     setMessage(loginFeedback, "Session fermée.", false);
+    refreshOfflineAccessButton();
   });
 
   if (isPasswordRecovery) {
@@ -412,5 +1058,7 @@
     }
   } else if (getSession()) {
     showDashboard();
+  } else {
+    refreshOfflineAccessButton();
   }
 })();

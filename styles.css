@@ -233,7 +233,12 @@ h1 > span, .section-heading h2 > span { color: var(--orange); }
 .admin-page h1 { font-size: clamp(44px, 6vw, 68px); }
 .admin-panel { max-width: 560px; padding: 28px; background: #e8dfd1; }
 .admin-panel h2 { font: 500 27px var(--serif); }
+.admin-offline-tools { max-width: none; margin-bottom: 24px; }
+.admin-offline-actions, .admin-conflict-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+.admin-conflict { margin-top: 14px; padding: 13px; border-left: 3px solid var(--orange); background: #fff4e8; }
+.admin-conflict p { margin: 0 0 9px; font-size: 11px; line-height: 1.6; }
 .admin-login-form { display: grid; gap: 14px; }
+.admin-login-form[hidden] { display: none; }
 .admin-login-form label { display: grid; gap: 7px; font-size: 11px; font-weight: 600; }
 .admin-login-form input { padding: 12px; border: 1px solid #c9c4ba; background: #fbf9f4; }
 .admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0; }

@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f6f1e8">
   <title>Administration — L’Atelier des Pages</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261212-8">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -28,7 +28,19 @@
         <button class="button button-dark" type="submit">Se connecter</button>
       </form>
       <p class="admin-error" id="admin-login-feedback" aria-live="polite" hidden></p>
+      <button class="filter-button" id="admin-offline-open" type="button" hidden>Accéder hors ligne</button>
       <p class="deposit-note"><a href="SUPABASE-SETUP.md">Instructions de configuration Supabase</a></p>
+    </section>
+    <section class="admin-panel" id="admin-offline-login-panel" hidden aria-labelledby="admin-offline-login-title">
+      <h2 id="admin-offline-login-title">Accès hors ligne</h2>
+      <p class="deposit-note">Déverrouille la copie chiffrée enregistrée sur cet appareil avec ta phrase secrète locale.</p>
+      <form class="admin-login-form" id="admin-offline-login-form">
+        <label for="admin-offline-email">Adresse e-mail<input id="admin-offline-email" name="email" type="email" autocomplete="username" required></label>
+        <label for="admin-offline-passphrase">Phrase secrète locale<input id="admin-offline-passphrase" name="passphrase" type="password" autocomplete="current-password" minlength="12" required></label>
+        <button class="button button-dark" type="submit">Déverrouiller la copie</button>
+        <button class="filter-button" id="admin-online-return" type="button">Retour à la connexion en ligne</button>
+      </form>
+      <p class="admin-error" id="admin-offline-login-feedback" aria-live="polite" hidden></p>
     </section>
     <section class="admin-panel" id="admin-reset-panel" hidden aria-labelledby="admin-reset-title">
       <h2 id="admin-reset-title">Nouveau mot de passe</h2>
@@ -42,13 +54,28 @@
     </section>
     <section id="admin-dashboard" hidden aria-labelledby="admin-dashboard-title">
       <div class="admin-toolbar"><div><h2 id="admin-dashboard-title">Demandes clients</h2><p>Devis, précommandes, acomptes et suivi des commandes.</p></div><div><button class="filter-button" id="admin-refresh" type="button">Actualiser</button> <button class="filter-button" id="admin-logout" type="button">Déconnexion</button></div></div>
+      <section class="admin-panel admin-offline-tools" id="admin-offline-tools" hidden aria-labelledby="admin-offline-tools-title">
+        <h2 id="admin-offline-tools-title">Copie hors ligne chiffrée</h2>
+        <p class="deposit-note" id="admin-offline-description"></p>
+        <form class="admin-login-form" id="admin-offline-setup-form" hidden>
+          <label for="admin-offline-setup-passphrase">Phrase secrète locale (12 caractères minimum)<input id="admin-offline-setup-passphrase" name="passphrase" type="password" autocomplete="new-password" minlength="12" required></label>
+          <label for="admin-offline-setup-confirmation">Confirmer la phrase secrète<input id="admin-offline-setup-confirmation" name="passphrase_confirmation" type="password" autocomplete="new-password" minlength="12" required></label>
+          <button class="button button-dark" type="submit">Créer / déverrouiller la copie</button>
+        </form>
+        <div class="admin-offline-actions" id="admin-offline-actions" hidden>
+          <button class="filter-button" id="admin-offline-sync" type="button">Synchroniser les changements</button>
+          <button class="filter-button" id="admin-offline-delete" type="button">Supprimer la copie locale</button>
+        </div>
+        <p class="admin-error" id="admin-offline-feedback" aria-live="polite" hidden></p>
+      </section>
       <p id="admin-feedback" aria-live="polite" hidden></p>
       <div class="admin-orders" id="admin-orders"></div>
     </section>
   </main>
   <footer class="site-footer"><div class="footer-inner"><a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true">▤</span><span class="brand-type"><strong>L’Atelier</strong><small>des Pages</small></span></a><p>Administration des demandes clients.</p><small class="copyright">© <span id="current-year">2026</span> L’Atelier des Pages</small></div></footer>
   <script src="supabase-config.js" defer></script>
-  <script src="script.js?v=20261212-5" defer></script>
-  <script src="admin.js?v=20261212-5" defer></script>
+  <script src="script.js?v=20261212-8" defer></script>
+  <script src="admin-offline.js?v=20261212-8" defer></script>
+  <script src="admin.js?v=20261212-8" defer></script>
 </body>
 </html>
