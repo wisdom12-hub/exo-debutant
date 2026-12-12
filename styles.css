@@ -137,6 +137,8 @@ h1 > span, .section-heading h2 > span { color: var(--orange); }
 .filter-button:hover, .filter-button.is-active { color: #fff; background: var(--green); border-color: var(--green); }
 .product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
 .product-card { min-width: 0; }
+.product-card { display: block; min-width: 0; color: inherit; transition: transform .2s ease; }
+.product-card:hover { transform: translateY(-3px); }
 .product-card[hidden] { display: none; }
 .product-art { height: 242px; position: relative; overflow: hidden; }
 .product-art-ink { background: #dfb66f; }
