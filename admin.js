@@ -15,6 +15,9 @@
   const isPasswordRecovery =
     recoveryParams.get("type") === "recovery" ||
     recoveryQueryParams.get("type") === "recovery";
+  const isValidRecoveryToken =
+    typeof recoveryToken === "string" &&
+    /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(recoveryToken);
   if (recoveryQueryParams.has("access_token")) {
     history.replaceState(null, "", location.pathname);
   }
@@ -336,10 +339,10 @@
       setMessage(resetFeedback, "Les mots de passe ne correspondent pas.", true);
       return;
     }
-    if (!recoveryToken) {
+    if (!isValidRecoveryToken) {
       setMessage(
         resetFeedback,
-        "Lien de réinitialisation invalide ou expiré. Demande un nouvel e-mail.",
+        "Lien de réinitialisation invalide. Ouvre le lien reçu par e-mail ou demande un nouvel e-mail.",
         true,
       );
       return;
@@ -387,10 +390,10 @@
     loginPanel.hidden = true;
     dashboard.hidden = true;
     resetPanel.hidden = false;
-    if (!recoveryToken) {
+    if (!isValidRecoveryToken) {
       setMessage(
         resetFeedback,
-        "Lien de réinitialisation invalide ou expiré. Demande un nouvel e-mail.",
+        "Lien de réinitialisation invalide. Ouvre le lien reçu par e-mail ou demande un nouvel e-mail.",
         true,
       );
     }
