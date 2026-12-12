@@ -67,12 +67,25 @@
     element.classList.toggle("admin-error", Boolean(isError));
   }
 
+  async function fetchSupabase(url, options) {
+    try {
+      return await fetch(url, options);
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new Error(
+          "Impossible de joindre Supabase. Vérifie ta connexion Internet et la configuration du projet, puis réessaie.",
+        );
+      }
+      throw error;
+    }
+  }
+
   async function api(path, options, accessToken) {
     if (!isConfigured())
       throw new Error(
         "Configure d’abord l’URL Supabase et la clé anon publique dans supabase-config.js.",
       );
-    const response = await fetch(`${config.url}${path}`, {
+    const response = await fetchSupabase(`${config.url}${path}`, {
       ...options,
       headers: {
         apikey: config.publishableKey,
@@ -273,7 +286,7 @@
     ) {
       setMessage(
         loginFeedback,
-        "La connexion administrateur exige HTTPS.",
+        "Utilise HTTPS en ligne, ou http://localhost / http://127.0.0.1 pour un accès local.",
         true,
       );
       return;
@@ -282,7 +295,7 @@
     const submit = loginForm.querySelector('button[type="submit"]');
     submit.disabled = true;
     try {
-      const response = await fetch(
+      const response = await fetchSupabase(
         `${config.url}/auth/v1/token?grant_type=password`,
         {
           method: "POST",
