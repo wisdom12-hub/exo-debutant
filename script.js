@@ -8,6 +8,7 @@ if (
   const adminUrl = new URL("admin.html", window.location.href);
   const recoveryParams = new URLSearchParams(window.location.hash.slice(1));
   authQuery.forEach((value, key) => recoveryParams.set(key, value));
+  adminUrl.searchParams.set("v", "20261212-2");
   adminUrl.hash = recoveryParams.toString();
   window.location.replace(adminUrl.href);
 }
