@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Découvrez la sérigraphie artisanale : affiches, textiles et petites séries imprimées à la demande. Demandez votre devis personnalisé.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f6f1e8">
+  <title>Sérigraphie artisanale — L’Atelier des Pages</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header"><div class="header-inner">
+    <a class="brand" href="index.html" aria-label="L’Atelier des Pages, accueil"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 42 42" fill="none"><path d="M8 8.5c0-1.1.9-2 2-2h22c1.1 0 2 .9 2 2v26c0 1.1-.9 2-2 2H10c-1.1 0-2-.9-2-2v-26Z" stroke="currentColor" stroke-width="1.8"/><path d="M14 13h14M14 18h14M14 23h9M14 28h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="brand-type"><strong>L’Atelier</strong><small>des Pages</small></span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav"><span class="sr-only">Ouvrir le menu</span><span></span><span></span></button>
+    <nav class="primary-nav" id="primary-nav" aria-label="Navigation principale"><a href="index.html#univers">Nos univers</a><a href="index.html#selection">La sélection</a><a href="admin.html">Administration</a><a class="nav-cta" href="#demande">Demander un devis <span aria-hidden="true">↗</span></a></nav>
+  </div></header>
+  <main class="inner-page" id="contenu" data-activity="serigraphie">
+    <nav class="breadcrumbs" aria-label="Fil d’Ariane"><a href="index.html">Accueil</a> / Sérigraphie</nav>
+    <section class="activity-hero">
+      <div class="activity-hero-copy"><p class="eyebrow">01 / Impression artisanale</p><h1>Sérigraphie<span>.</span></h1><p>Une couleur à la fois, chaque passage laisse sa trace. Nous accompagnons vos projets d’affiches, de papeterie et de textiles en petites séries, avec un choix de supports et de finitions adapté à votre idée.</p><a class="button button-dark" href="#demande">Parler de mon projet <span aria-hidden="true">↓</span></a><p class="deposit-note">Offres sur devis. Pour une précommande, l’acompte de 60 % est demandé après validation du devis et se règle hors ligne.</p></div>
+      <figure><img src="images/serigraphie.jpg" alt="Atelier mobile de sérigraphie avec écran, encres et impressions" width="960" height="1280"><figcaption class="image-credit">Photo : <a href="https://commons.wikimedia.org/wiki/File:Screen_Printing_at_GLAM_Wiki_2025_MRD_01.jpg" target="_blank" rel="noopener noreferrer">Mike Dickison · CC BY 4.0</a></figcaption></figure>
+    </section>
+    <section class="activity-section"><p class="eyebrow">Des formats à imaginer</p><h2>Nos offres sérigraphie</h2><div class="offer-grid">
+      <article class="offer-card"><span>Petites séries</span><h3>Affiches & cartes</h3><p>Un visuel original, des encres choisies et un tirage pensé pour votre événement ou votre collection.</p><b>Sur devis · selon format et quantité</b></article>
+      <article class="offer-card"><span>Textile</span><h3>Sacs & vêtements</h3><p>Impression personnalisée sur textiles adaptés, fournis par vos soins ou définis ensemble.</p><b>Sur devis · textile et couleurs à confirmer</b></article>
+      <article class="offer-card"><span>Accompagnement</span><h3>Préparer son fichier</h3><p>Échange autour des couleurs, du support et des contraintes de fabrication avant le lancement.</p><b>Sur devis · selon préparation nécessaire</b></article>
+    </div></section>
+    <section class="activity-section"><p class="eyebrow">Simple & transparent</p><h2>Comment commander</h2><div class="process-grid">
+      <article class="process-step"><span>01</span><h3>Décrivez l’idée</h3><p>Indiquez le format, la quantité, le support et joignez un lien vers votre visuel si vous en avez un.</p></article>
+      <article class="process-step"><span>02</span><h3>Recevez le devis</h3><p>Nous vérifions les fichiers et précisons le délai, les couleurs et les options possibles.</p></article>
+      <article class="process-step"><span>03</span><h3>Validez le tirage</h3><p>Après accord, l’acompte de 60 % est réglé selon les modalités communiquées par la boutique.</p></article>
+    </div></section>
+    <section class="request-section" id="demande"><p class="eyebrow">Votre projet commence ici</p><h2>Demander un devis ou précommander</h2><p>Les tarifs sont établis après échange et vérification de votre demande. Aucun paiement ne se fait sur ce site. Les champs marqués d’un astérisque sont obligatoires.</p><div class="setup-notice">Le formulaire sera activé après la configuration de la base sécurisée de la boutique.</div>
+      <form class="request-form" data-order-form data-activity="serigraphie">
+        <div class="form-field"><label for="request-type">Type de demande *</label><select id="request-type" name="request_type" required><option value="devis">Demande de devis</option><option value="precommande">Précommande (acompte après devis)</option></select></div>
+        <div class="form-field"><label for="customer-name">Nom et prénom *</label><input id="customer-name" name="customer_name" autocomplete="name" maxlength="120" required></div>
+        <div class="form-field"><label for="customer-email">Adresse e-mail *</label><input id="customer-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+        <div class="form-field"><label for="customer-phone">Téléphone *</label><input id="customer-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" required></div>
+        <div class="form-field"><label for="quantity">Quantité *</label><input id="quantity" name="quantity" type="number" min="1" max="10000" required></div>
+        <div class="form-field"><label for="dimensions">Format / dimensions</label><input id="dimensions" name="dimensions" maxlength="160" placeholder="Ex. A3, 30 × 40 cm"></div>
+        <div class="form-field"><label for="desired-date">Date souhaitée</label><input id="desired-date" name="desired_date" type="date"></div>
+        <div class="form-field"><label for="fulfillment">Retrait ou livraison *</label><select id="fulfillment" name="fulfillment" required><option value="a_convenir">À convenir</option><option value="retrait">Retrait en boutique</option><option value="livraison">Livraison (à confirmer)</option></select></div>
+        <div class="form-field"><label for="payment-preference">Mode de paiement souhaité (facultatif)</label><input id="payment-preference" name="payment_preference" maxlength="100" placeholder="À convenir avec la boutique"></div>
+        <div class="form-field form-field-full"><label for="file-link">Lien HTTPS vers le fichier à imprimer (facultatif)</label><input id="file-link" name="file_link" type="url" maxlength="2000" placeholder="Lien de partage sécurisé"></div>
+        <div class="form-field form-field-full"><label for="project-details">Support, papier, couleurs et détails du projet *</label><textarea id="project-details" name="project_details" minlength="10" maxlength="3000" required></textarea></div>
+        <div class="form-field form-field-full" data-honeypot aria-hidden="true"><label for="website">Ne pas remplir</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        <div class="form-field form-field-full"><div class="consent-row"><input id="privacy-consent" name="privacy_consent" type="checkbox" required><label for="privacy-consent">J’accepte que mes coordonnées soient utilisées uniquement pour traiter cette demande. <a href="confidentialite.html">Lire la notice de confidentialité</a>. *</label></div></div>
+        <p class="deposit-note form-field-full" data-deposit-notice hidden>La précommande est confirmée après validation du devis. L’acompte de 60 % sera réglé hors ligne selon les modalités convenues avec la boutique.</p>
+        <button class="button button-dark" type="submit">Envoyer ma demande <span aria-hidden="true">↗</span></button>
+        <p class="form-feedback" data-form-feedback aria-live="polite" hidden></p>
+      </form>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="footer-inner"><a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true">▤</span><span class="brand-type"><strong>L’Atelier</strong><small>des Pages</small></span></a><p>Des idées bien imprimées.</p><a class="footer-admin-link" href="admin.html">Espace administrateur</a><small class="copyright">© <span id="current-year">2026</span> L’Atelier des Pages</small></div></footer>
+  <script src="supabase-config.js" defer></script><script src="script.js" defer></script><script src="activity-page.js" defer></script>
+</body>
+</html>
