@@ -1,3 +1,17 @@
+const authHash = new URLSearchParams(window.location.hash.slice(1));
+const authQuery = new URLSearchParams(window.location.search);
+if (
+  (authHash.get("type") === "recovery" ||
+    authQuery.get("type") === "recovery") &&
+  !window.location.pathname.endsWith("/admin.html")
+) {
+  const adminUrl = new URL("admin.html", window.location.href);
+  const recoveryParams = new URLSearchParams(window.location.hash.slice(1));
+  authQuery.forEach((value, key) => recoveryParams.set(key, value));
+  adminUrl.hash = recoveryParams.toString();
+  window.location.replace(adminUrl.href);
+}
+
 const filterButtons = document.querySelectorAll(".filter-button");
 const productCards = document.querySelectorAll(".product-card");
 const searchInput = document.querySelector("#catalog-search");

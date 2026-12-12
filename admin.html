@@ -30,6 +30,16 @@
       <p class="admin-error" id="admin-login-feedback" aria-live="polite" hidden></p>
       <p class="deposit-note"><a href="SUPABASE-SETUP.md">Instructions de configuration Supabase</a></p>
     </section>
+    <section class="admin-panel" id="admin-reset-panel" hidden aria-labelledby="admin-reset-title">
+      <h2 id="admin-reset-title">Nouveau mot de passe</h2>
+      <p class="deposit-note">Choisis un nouveau mot de passe pour ton compte administrateur.</p>
+      <form class="admin-login-form" id="admin-password-reset-form">
+        <label for="admin-new-password">Nouveau mot de passe<input id="admin-new-password" name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label for="admin-confirm-password">Confirmer le mot de passe<input id="admin-confirm-password" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="button button-dark" type="submit">Enregistrer le mot de passe</button>
+      </form>
+      <p class="admin-error" id="admin-reset-feedback" aria-live="polite" hidden></p>
+    </section>
     <section id="admin-dashboard" hidden aria-labelledby="admin-dashboard-title">
       <div class="admin-toolbar"><div><h2 id="admin-dashboard-title">Demandes clients</h2><p>Devis, précommandes, acomptes et suivi des commandes.</p></div><div><button class="filter-button" id="admin-refresh" type="button">Actualiser</button> <button class="filter-button" id="admin-logout" type="button">Déconnexion</button></div></div>
       <p id="admin-feedback" aria-live="polite" hidden></p>
@@ -38,7 +48,7 @@
   </main>
   <footer class="site-footer"><div class="footer-inner"><a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true">▤</span><span class="brand-type"><strong>L’Atelier</strong><small>des Pages</small></span></a><p>Administration des demandes clients.</p><small class="copyright">© <span id="current-year">2026</span> L’Atelier des Pages</small></div></footer>
   <script src="supabase-config.js" defer></script>
-  <script src="script.js" defer></script>
-  <script src="admin.js" defer></script>
+  <script src="script.js?v=20261212-1" defer></script>
+  <script src="admin.js?v=20261212-1" defer></script>
 </body>
 </html>

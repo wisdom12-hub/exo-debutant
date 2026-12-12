@@ -4,6 +4,20 @@
   const dashboard = document.querySelector("#admin-dashboard");
   const loginForm = document.querySelector("#admin-login-form");
   const loginFeedback = document.querySelector("#admin-login-feedback");
+  const resetPanel = document.querySelector("#admin-reset-panel");
+  const resetForm = document.querySelector("#admin-password-reset-form");
+  const resetFeedback = document.querySelector("#admin-reset-feedback");
+  const recoveryParams = new URLSearchParams(location.hash.slice(1));
+  const recoveryQueryParams = new URLSearchParams(location.search);
+  const recoveryToken =
+    recoveryParams.get("access_token") ||
+    recoveryQueryParams.get("access_token");
+  const isPasswordRecovery =
+    recoveryParams.get("type") === "recovery" ||
+    recoveryQueryParams.get("type") === "recovery";
+  if (recoveryQueryParams.has("access_token")) {
+    history.replaceState(null, "", location.pathname);
+  }
   const orderList = document.querySelector("#admin-orders");
   const dashboardFeedback = document.querySelector("#admin-feedback");
   const sessionKey = "atelier-admin-session";
@@ -311,6 +325,54 @@
     }
   });
 
+  resetForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    setMessage(resetFeedback, "", false);
+    const password = resetForm.elements.namedItem("password").value;
+    const passwordConfirmation = resetForm.elements.namedItem(
+      "password_confirmation",
+    ).value;
+    if (password !== passwordConfirmation) {
+      setMessage(resetFeedback, "Les mots de passe ne correspondent pas.", true);
+      return;
+    }
+    if (!recoveryToken) {
+      setMessage(
+        resetFeedback,
+        "Lien de réinitialisation invalide ou expiré. Demande un nouvel e-mail.",
+        true,
+      );
+      return;
+    }
+
+    const submit = resetForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      await api(
+        "/auth/v1/user",
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        },
+        recoveryToken,
+      );
+      history.replaceState(null, "", location.pathname);
+      resetForm.reset();
+      resetPanel.hidden = true;
+      loginPanel.hidden = false;
+      setMessage(
+        loginFeedback,
+        "Mot de passe modifié. Tu peux maintenant te connecter.",
+        false,
+      );
+    } catch (error) {
+      setMessage(resetFeedback, error.message, true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
   document
     .querySelector("#admin-refresh")
     .addEventListener("click", loadOrders);
@@ -321,5 +383,18 @@
     setMessage(loginFeedback, "Session fermée.", false);
   });
 
-  if (getSession()) showDashboard();
+  if (isPasswordRecovery) {
+    loginPanel.hidden = true;
+    dashboard.hidden = true;
+    resetPanel.hidden = false;
+    if (!recoveryToken) {
+      setMessage(
+        resetFeedback,
+        "Lien de réinitialisation invalide ou expiré. Demande un nouvel e-mail.",
+        true,
+      );
+    }
+  } else if (getSession()) {
+    showDashboard();
+  }
 })();
